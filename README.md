@@ -1,23 +1,67 @@
-# Sales Copilot — probabilidade de fechamento ao vivo com o Jev
+# Sales Copilot
 
-Copiloto para calls de vendas. A cada fala da conversa, o app pergunta ao **Jev** (modelo *System One* da TypeSafe,
-que devolve decisões tipadas em vez de texto) cerca de 37 perguntas objetivas numa única requisição e, em menos de um
-segundo, atualiza:
+Copiloto para calls de vendas em português. Enquanto a conversa acontece, ele mostra a probabilidade de fechamento, a
+etapa da call, a objeção em aberto e a próxima jogada do playbook, com a frase pronta para o vendedor dizer.
+
+![Replay de uma call de exemplo que fecha: probabilidade em 91%, roteiro completo e a próxima jogada sugerida](docs/images/replay-good.png)
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?logo=fastapi&logoColor=white)
+![Chart.js](https://img.shields.io/badge/Chart.js-4-FF6384?logo=chartdotjs&logoColor=white)
+![OpenRouter](https://img.shields.io/badge/Jev-via%20OpenRouter-6566F1)
+![Vercel](https://img.shields.io/badge/deploy-Vercel-000000?logo=vercel&logoColor=white)
+![uv](https://img.shields.io/badge/uv-gerenciador-DE5FE9?logo=uv&logoColor=white)
+
+## O que faz
+
+A cada fala da conversa, o app pergunta ao **Jev** (modelo *System One* da TypeSafe, que devolve decisões tipadas em
+vez de texto) cerca de 37 perguntas objetivas numa única requisição e, em menos de um segundo, atualiza:
 
 1. **Probabilidade de fechamento** (0–100 %), num gráfico ao vivo.
-2. **Etapa da call** — abertura, descoberta, qualificação, apresentação, objeções, preço, fechamento, próximos passos.
-3. **Próxima melhor jogada** — uma das 15 jogadas do playbook, com a frase sugerida ("diga: …").
-4. **Objeção em aberto** — preço, timing, autoridade, necessidade, confiança ou concorrente.
-5. **Sinais ao vivo** — dor identificada, orçamento, decisor, prazo, sinal de compra, cliente desengajando, vendedor
+2. **Etapa da call**: abertura, descoberta, qualificação, apresentação, objeções, preço, fechamento, próximos passos.
+3. **Próxima melhor jogada**: uma das 15 jogadas do playbook, com a frase sugerida ("diga: …").
+4. **Objeção em aberto**: preço, timing, autoridade, necessidade, confiança ou concorrente.
+5. **Sinais ao vivo**: dor identificada, orçamento, decisor, prazo, sinal de compra, cliente desengajando, vendedor
    falando demais e outros.
-6. **Frase personalizada** (opcional) — um LLM pequeno reescreve a frase do playbook para *esta* conversa, e o Jev
+6. **Roteiro da call** em seis etapas (Situação, Problema, Implicação, Necessidade, Proposta, Fechamento), com o que
+   ficou para trás.
+7. **Frase personalizada** (opcional): um LLM pequeno reescreve a frase do playbook para *esta* conversa, e o Jev
    confere se ela não inventou nenhum dado.
 
 O Jev não escreve texto: ele só responde às perguntas. Toda a conta (probabilidade, médias, proporção de fala) é feita
-no código, em `copilot/engine.py`.
+no código, em `copilot/engine.py`. Os pesos de cada sinal ficam numa tabela na própria tela e podem ser alterados sem
+chamar o Jev de novo.
 
 > Baseado em [moritzkremb/jev-sales-copilot](https://github.com/moritzkremb/jev-sales-copilot). Esta versão está em
 > português, usa o Jev pelo OpenRouter, traz o playbook da Playbook Lab, chamada de vídeo e deploy na Vercel.
+
+## Telas
+
+| Call que não fecha (vendedor fala 81% do tempo) | Sinais ao vivo e pesos do composto |
+| --- | --- |
+| ![Replay da call ruim: probabilidade em 12% e sugestão para tratar a objeção de timing](docs/images/replay-bad.png) | ![Sinais com cadeado para fatos confirmados, tabela de pesos e o que mexeu no número](docs/images/replay-mixed.png) |
+
+| Chamada de vídeo dentro do app | No celular |
+| --- | --- |
+| ![Aba Chamada de vídeo: criar sala, copiar link para o cliente, microfone e câmera](docs/images/chamada-de-video.png) | <img src="docs/images/replay-mobile.png" alt="Tela do copiloto no celular com a probabilidade em 91%" width="300"> |
+
+Os prints foram feitos rodando o app localmente com as calls fictícias de `data/calls/` (Summit HVAC, Bluewater
+Plumbing, Ridgeline Electric). Para não gastar chave de API, as respostas do Jev foram reproduzidas a partir de uma
+rodada real gravada em `eval/timelines.json`.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    A[Fala da call<br/>replay, vídeo, microfone,<br/>digitação ou chamada] -->|WebSocket| B[FastAPI<br/>copilot/server.py]
+    B --> C[CallSession<br/>copilot/engine.py]
+    C -->|~37 perguntas tipadas<br/>numa requisição| D[(Jev via OpenRouter)]
+    D -->|probabilidades, escolhas, notas| C
+    C -->|pesos e limiares<br/>copilot/constants.py| E[Probabilidade, etapa,<br/>objeção, próxima jogada]
+    C -.->|opcional| F[LLM pequeno<br/>frase personalizada]
+    F -.->|checagem| D
+    E -->|snapshot| G[static/index.html<br/>gráfico e cartões]
+```
 
 ## Como rodar no seu computador
 
@@ -27,7 +71,7 @@ Você precisa de:
 - uma chave do [OpenRouter](https://openrouter.ai/settings/keys) com crédito.
 
 ```bash
-git clone https://github.com/felipenunes07/playbook-sales-copilot.git
+git clone https://github.com/felipearian/playbook-sales-copilot.git
 cd playbook-sales-copilot
 cp .env.example .env      # abra o .env e cole sua OPENROUTER_API_KEY
 ```
@@ -83,10 +127,10 @@ O projeto já vem pronto para a Vercel (`app.py`, `vercel.json`, `.vercelignore`
 
 1. Importe o repositório num projeto da Vercel (o framework detectado é **FastAPI**).
 2. Em **Settings → Environment Variables**, defina:
-   - `OPENROUTER_API_KEY` — obrigatória;
-   - `APP_PASSWORD` e `APP_SECRET` — para exigir senha da equipe; **ou** `OPEN_ACCESS=1` para deixar sem login
+   - `OPENROUTER_API_KEY`: obrigatória;
+   - `APP_PASSWORD` e `APP_SECRET`: para exigir senha da equipe; **ou** `OPEN_ACCESS=1` para deixar sem login
      (qualquer pessoa com o endereço usa o app e gasta a sua chave);
-   - `PRIVATE_CALLS_URLS` — opcional, endereços dos JSON de calls privadas.
+   - `PRIVATE_CALLS_URLS`: opcional, endereços dos JSON de calls privadas.
 3. Para a **Chamada de vídeo**, adicione **Upstash Redis** pelo Marketplace da Vercel (plano grátis). Sem ele, você e
    o cliente podem cair em servidores diferentes e a chamada não conecta.
 
