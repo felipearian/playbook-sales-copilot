@@ -19,6 +19,12 @@ no código, em `copilot/engine.py`.
 > Baseado em [moritzkremb/jev-sales-copilot](https://github.com/moritzkremb/jev-sales-copilot). Esta versão está em
 > português, usa o Jev pelo OpenRouter, traz o playbook da Playbook Lab, chamada de vídeo e deploy na Vercel.
 
+## Veja funcionando
+
+Replay da call de exemplo "Summit HVAC": a cada fala a probabilidade de fechamento é recalculada, o roteiro avança de etapa, a próxima melhor jogada muda e os sinais ao vivo acendem. Na gravação as respostas do Jev foram simuladas localmente, sem gastar chamadas da API.
+
+![Replay de uma call: probabilidade de fechamento, roteiro e sinais ao vivo](docs/images/gifs/call.gif)
+
 ## Como rodar no seu computador
 
 Você precisa de:
